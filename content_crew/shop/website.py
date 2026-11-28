@@ -352,7 +352,13 @@ def render_preview(site: dict, products: list[dict], todos: list[dict] | None = 
     art_first = sorted([p for p in shown if p.get("image") and p.get("kind") == "pod"],
                        key=lambda p: ["iceage", "arctic", "medieval"].index(p["world"])
                        if p.get("world") in ("iceage", "arctic", "medieval") else 9)
-    hero_items = (art_first + winter_first)[:3]
+    # Großes Bild: ein Poster; darunter zwei Saison-Helfer (im Winter z. B. Eiskratzer und Frostschutz)
+    helpers = [p for p in winter_first if p.get("kind") not in ("pod", "digital")]
+    hero_items: list[dict] = []
+    for p in art_first[:1] + helpers[:2] + art_first[1:] + winter_first:
+        if all(p["id"] != q["id"] for q in hero_items):
+            hero_items.append(p)
+    hero_items = hero_items[:3]
     hero_arts = [arts[p["id"]] for p in hero_items]
     if hero_arts and hero_arts[0].startswith("<svg"):
         hero_arts[0] = hero_arts[0].replace('viewBox="0 0 400 300"', 'viewBox="0 25 400 250"', 1)

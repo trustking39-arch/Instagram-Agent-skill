@@ -961,7 +961,7 @@ def frostschutz(art: Path) -> dict:
     for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
         box(f"Magnet{sx}{sy}", (0.05, 0.03, 0.004), black, (sx * 0.62, sy * 0.43, 0.012), bevel=0.0015)
     box("Tasche", (0.3, 0.22, 0.035), black, (0.62, -0.72, 0.0175), (0, 0, math.radians(-12)), bevel=0.012)
-    return {"target": (0.1, -0.08, 0.0), "S": 2.45, "cam": (-0.36, -1.6, 1.1), "lens": 36, "fstop": 14,
+    return {"target": (-0.1, -0.22, 0.0), "S": 2.45, "cam": (-0.3, -1.6, 1.15), "lens": 36, "fstop": 14,
             "bg": (0.55, 0.6, 0.66)}
 
 
