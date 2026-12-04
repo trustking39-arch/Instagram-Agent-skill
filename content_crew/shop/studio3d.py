@@ -41,7 +41,7 @@ def link(ob):
     return ob
 
 
-def setup_render(size: int, samples: int, exposure: float = 0.0, view: str = "neutral") -> None:
+def setup_render(size: int, samples: int, exposure: float = 0.0, view: str = "neutral", portrait: bool = False) -> None:
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
@@ -61,7 +61,8 @@ def setup_render(size: int, samples: int, exposure: float = 0.0, view: str = "ne
     sc.cycles.caustics_reflective = False
     sc.cycles.caustics_refractive = False
     sc.cycles.blur_glossy = 0.6
-    sc.render.resolution_x = sc.render.resolution_y = size
+    sc.render.resolution_x = int(size * 0.8) if portrait else size
+    sc.render.resolution_y = size
     sc.render.resolution_percentage = 100
     sc.render.image_settings.file_format = "JPEG"
     sc.render.image_settings.quality = 92
@@ -155,6 +156,21 @@ def sun(direction, strength: float = 3.0, angle: float = 2.0, color=(1, 0.96, 0.
     ob = link(bpy.data.objects.new("Sonne", ld))
     ob.rotation_euler = Vector(direction).to_track_quat("-Z", "Y").to_euler()
     return ob
+
+
+CAMPAIGN = {"on": False}  # Kampagnenbilder: dunkel, warm, wie Abendlicht im Salon
+CAMPAIGN_BG = {"handystaender": (0.07, 0.04, 0.025), "laptop": (0.07, 0.04, 0.025),
+               "massageball": (0.2, 0.025, 0.015), "packwuerfel": (0.2, 0.025, 0.015),
+               "tierhaar": (0.025, 0.07, 0.045), "fellhandschuh": (0.025, 0.07, 0.045),
+               "eiskratzer": (0.02, 0.03, 0.06), "baender": (0.07, 0.04, 0.025), "rollbeutel": (0.02, 0.03, 0.06)}
+
+
+def campaign_lights(target, S: float) -> None:
+    """Warme Lampe von der Seite (klare Schatten), warme Kante von hinten, ein Hauch kühles Licht."""
+    t = Vector(target)
+    area(t + Vector((-1.7, -0.9, 1.0)) * S, t, 0.45 * S, 105 * S * S, (1.0, 0.72, 0.45))
+    area(t + Vector((1.2, 1.6, 1.4)) * S, t, 0.8 * S, 60 * S * S, (1.0, 0.85, 0.7))
+    area(t + Vector((1.8, -1.2, 0.6)) * S, t, 2.0 * S, 6 * S * S, (0.55, 0.65, 1.0))
 
 
 def studio_lights(target, S: float, key: float = 1.0, warm: bool = False) -> None:
@@ -1047,9 +1063,16 @@ def frostschutz_auto(art: Path) -> dict:
     ntt, _ = _nodes(snow)
     bump(snow, noise(ntt, _coords(ntt), 6, 8, 0.7).outputs["Fac"], 0.4, 0.02)
     box("Boden", (30, 30, 0.02), snow, (0, 0, -0.01))
-    sun((0.55, -0.55, -0.35), 2.6, 2.0, (1.0, 0.86, 0.7))
-    area((-3.0, -4.0, 3.0), (0, -0.6, 1.0), 3.0, 900, (0.9, 0.94, 1.0))
-    world_gradient((0.92, 0.88, 0.84), (0.3, 0.45, 0.72), 1.0)
+    if CAMPAIGN["on"]:
+        sun((0.55, -0.55, -0.25), 3.4, 2.0, (1.0, 0.6, 0.35))
+        area((-3.0, -4.0, 3.0), (0, -0.6, 1.0), 3.0, 420, (0.75, 0.8, 1.0))
+    else:
+        sun((0.55, -0.55, -0.35), 2.6, 2.0, (1.0, 0.86, 0.7))
+        area((-3.0, -4.0, 3.0), (0, -0.6, 1.0), 3.0, 900, (0.9, 0.94, 1.0))
+    if CAMPAIGN["on"]:
+        world_gradient((0.6, 0.45, 0.4), (0.07, 0.09, 0.2), 1.1)
+    else:
+        world_gradient((0.92, 0.88, 0.84), (0.3, 0.45, 0.72), 1.0)
     return {"target": (0.08, -0.62, 1.08), "S": 1.0, "cam": (-2.05, -2.95, 1.5), "lens": 40, "fstop": 0,
             "backdrop": False, "lights": False, "view": "agx", "world": None, "exposure": -0.3}
 
@@ -1145,6 +1168,7 @@ def fellhandschuh(art: Path) -> dict:
 
 
 def wandhaken(art: Path) -> dict:
+    dark = CAMPAIGN["on"]
     tile = mat("Fliese", (0.62, 0.68, 0.63), 0.12, coat=0.3, coat_rough=0.05)
     nt, b = _nodes(tile)
     br = nt.nodes.new("ShaderNodeTexBrick")
@@ -1154,9 +1178,9 @@ def wandhaken(art: Path) -> dict:
     br.inputs["Mortar Smooth"].default_value = 0.4
     br.inputs["Brick Width"].default_value = 0.15
     br.inputs["Row Height"].default_value = 0.075
-    br.inputs["Color1"].default_value = (0.6, 0.67, 0.62, 1)
-    br.inputs["Color2"].default_value = (0.57, 0.64, 0.59, 1)
-    br.inputs["Mortar"].default_value = (0.85, 0.85, 0.83, 1)
+    br.inputs["Color1"].default_value = (0.03, 0.08, 0.055, 1) if dark else (0.6, 0.67, 0.62, 1)
+    br.inputs["Color2"].default_value = (0.028, 0.072, 0.05, 1) if dark else (0.57, 0.64, 0.59, 1)
+    br.inputs["Mortar"].default_value = (0.2, 0.19, 0.16, 1) if dark else (0.85, 0.85, 0.83, 1)
     nt.links.new(_coords(nt, "Object", (1, 1, 1), (math.pi / 2, 0, 0)), br.inputs["Vector"])
     nt.links.new(br.outputs["Color"], b.inputs["Base Color"])
     bump(tile, br.outputs["Fac"], 0.5, 0.0015)
@@ -1266,9 +1290,13 @@ def wallpaper(art: Path) -> dict:
     nt.links.new(mix.outputs["Result"], b.inputs["Base Color"])
     bump(stone, noise(nt, v, 400, 6).outputs["Fac"], 0.15, 0.0004)
     box("Tisch", (2.0, 2.0, 0.03), stone, (0, 0, -0.015))
-    area((-0.5, -0.05, 0.25), (0, 0, 0), 0.4, 6, (1.0, 0.95, 0.88))
-    area((0.55, 0.1, 0.2), (0, 0, 0), 0.5, 2.5, (0.9, 0.95, 1.0))
-    area((0.0, 0.6, 0.18), (0, 0, 0), 0.4, 3, (1, 1, 1))
+    if CAMPAIGN["on"]:
+        area((-0.45, -0.1, 0.22), (0, 0, 0), 0.18, 7, (1.0, 0.68, 0.4))
+        area((0.4, 0.5, 0.25), (0, 0, 0), 0.4, 2, (1.0, 0.85, 0.7))
+    else:
+        area((-0.5, -0.05, 0.25), (0, 0, 0), 0.4, 6, (1.0, 0.95, 0.88))
+        area((0.55, 0.1, 0.2), (0, 0, 0), 0.5, 2.5, (0.9, 0.95, 1.0))
+        area((0.0, 0.6, 0.18), (0, 0, 0), 0.4, 3, (1, 1, 1))
     picks = ["medieval", "iceage", "jungle"]
     for i, (w, x, y, rz) in enumerate(zip(picks, (-0.088, 0.0, 0.088), (0.004, 0.018, 0.0), (9, 0, -9))):
         ph = phone(str(i), art / f"wallpaper_{w}.png", (0.07, 0.075, 0.085), 1.35)
@@ -1278,7 +1306,7 @@ def wallpaper(art: Path) -> dict:
 
 
 def poster_room(art: Path, world_key: str) -> dict:
-    wallm = plaster("Wand", (0.78, 0.76, 0.72))
+    wallm = plaster("Wand", (0.1, 0.15, 0.12) if CAMPAIGN["on"] else (0.78, 0.76, 0.72))
     box("Wand", (4.0, 0.1, 2.8), wallm, (0, 0.05, 1.4))
     box("Boden", (4.0, 4.0, 0.02), wood("Parkett", (0.66, 0.5, 0.34), (0.48, 0.34, 0.21), planks=True, scale=0.15),
         (0, -1.9, -0.01))
@@ -1387,9 +1415,14 @@ def poster_room(art: Path, world_key: str) -> dict:
                         ("FensterL", (0.05, 0.6, 1.0), (-1.6, -2.0, 1.2)), ("FensterR", (0.05, 0.4, 1.0), (-1.6, 0.0, 1.2)),
                         ("Sprosse", (0.05, 0.04, 1.0), (-1.6, -1.0, 1.2)), ("Sprosse2", (0.05, 1.0, 0.04), (-1.6, -1.0, 1.25))):
         box(nm, sz, mat("Fenster", (0.9, 0.9, 0.9), 0.6), loc)
-    sun((0.82, 0.35, -0.42), 2.2, 1.2, (1.0, 0.9, 0.78))
-    area((0.4, -2.2, 1.6), (0, 0, 1.0), 1.6, 45, (1.0, 0.96, 0.9))
-    area((0, -0.9, 2.6), (0, -0.2, 0.9), 1.4, 18, (1.0, 0.97, 0.93))
+    if CAMPAIGN["on"]:
+        sun((0.82, 0.35, -0.3), 1.4, 1.0, (1.0, 0.5, 0.25))
+        area((-0.55, -0.5, 1.05), (0, 0, 1.05), 0.25, 22, (1.0, 0.62, 0.32))
+        area((0.4, -2.2, 1.6), (0, 0, 1.0), 1.6, 6, (1.0, 0.8, 0.6))
+    else:
+        sun((0.82, 0.35, -0.42), 2.2, 1.2, (1.0, 0.9, 0.78))
+        area((0.4, -2.2, 1.6), (0, 0, 1.0), 1.6, 45, (1.0, 0.96, 0.9))
+        area((0, -0.9, 2.6), (0, -0.2, 0.9), 1.4, 18, (1.0, 0.97, 0.93))
     return {"target": (0.02, 0.0, 0.95), "S": 1.0, "cam": (-0.24, -1.08, 0.03), "lens": 40, "fstop": 0,
             "backdrop": False, "lights": False, "view": "agx", "world": (0.75, 0.82, 0.95), "world_strength": 0.25,
             "exposure": -0.2}
@@ -1418,20 +1451,32 @@ for _w in ("iceage", "medieval", "egypt", "jungle", "savanna", "arctic", "wildwe
 # ----------------------------------------------------------------------------- Ablauf
 
 
-def shoot(key: str, out: Path, size: int, samples: int, art: Path) -> Path:
+def shoot(key: str, out: Path, size: int, samples: int, art: Path, campaign: bool = False) -> Path:
     clear()
+    CAMPAIGN["on"] = campaign
     spec = PRODUCTS[key](art)
     S = spec["S"]
     target = Vector(spec["target"])
     if spec.get("world", ()) is not None:
-        world(spec.get("world", (0.93, 0.93, 0.95)), spec.get("world_strength", 0.35))
+        if campaign:
+            world((0.03, 0.025, 0.02), 0.15)
+        else:
+            world(spec.get("world", (0.93, 0.93, 0.95)), spec.get("world_strength", 0.35))
     if spec.get("backdrop", True):
-        cyclorama(S, spec.get("bg", (0.93, 0.92, 0.90)), back=spec.get("back", 1.0))
+        if campaign:
+            lacquer = mat("Lack", CAMPAIGN_BG.get(key, (0.07, 0.04, 0.025)), 0.32, coat=0.4, coat_rough=0.15)
+            cyclorama(S, back=spec.get("back", 1.0), material=lacquer)
+        else:
+            cyclorama(S, spec.get("bg", (0.93, 0.92, 0.90)), back=spec.get("back", 1.0))
     if spec.get("lights", True):
-        studio_lights(target, S, spec.get("key", 1.0), spec.get("warm", False))
-    cam = Vector(spec["cam"])
+        if campaign:
+            campaign_lights(target, S)
+        else:
+            studio_lights(target, S, spec.get("key", 1.0), spec.get("warm", False))
+    cam = Vector(spec["cam"]) * (1.12 if campaign else 1.0)
     camera(target + cam, target, spec.get("lens", 70), spec.get("fstop"), spec.get("shift", (0, 0)))
-    setup_render(size, samples, spec.get("exposure", 0.0), spec.get("view", "neutral"))
+    view = "agx" if campaign else spec.get("view", "neutral")
+    setup_render(size, samples, spec.get("campaign_exposure" if campaign else "exposure", 0.0), view, campaign)
     path = out / f"{key}.jpg"
     bpy.context.scene.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)
@@ -1446,13 +1491,14 @@ def main() -> None:
     ap.add_argument("--size", type=int, default=1200)
     ap.add_argument("--samples", type=int, default=128)
     ap.add_argument("--art", default="data/shop/kunst")
+    ap.add_argument("--kampagne", action="store_true", help="dunkle, warme Kampagnenbilder im Hochformat 4:5")
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     keys = [k for k in a.only.split(",") if k] or list(PRODUCTS)
     for key in keys:
         random.seed(key)
-        path = shoot(key, out, a.size, a.samples, Path(a.art))
+        path = shoot(key, out, a.size, a.samples, Path(a.art), a.kampagne)
         print(f"STUDIO {key} -> {path}", flush=True)
 
 
