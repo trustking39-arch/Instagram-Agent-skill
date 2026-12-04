@@ -247,16 +247,21 @@ def email_drafts(shop_name: str, products: list[dict], s: Settings) -> dict:
 
 
 # --- Kundenservice ----------------------------------------------------------------------------
-def faq(s: Settings, email: str = "") -> list[dict]:
+def faq(s: Settings, email: str = "", art: bool = False) -> list[dict]:
+    """Häufige Fragen; art=True, wenn der Shop Poster (Druck auf Bestellung) oder Downloads führt."""
     days = ORIGINS[s.origin]["days"]
+    poster_days = ORIGINS["pod"]["days"]
     contact = f"Schreib uns an {email}." if email else "Schreib uns über das Kontaktformular."
     where = {"eu_lager": "aus Lagern in der EU", "china_direkt": "direkt von unserem Lieferanten in Asien",
              "eigenlager": "aus unserem eigenen Lager in Österreich"}[s.origin]
     return [
         {"q": "Wie lange dauert die Lieferung?",
-         "a": f"{days} Werktage nach Zahlungseingang. Die Sendungsnummer bekommst du per E-Mail."},
+         "a": f"{days} Werktage nach Zahlungseingang"
+              + (f", Poster {poster_days} Werktage" if art else "")
+              + ". Die Sendungsnummer bekommst du per E-Mail."},
         {"q": "Was kostet der Versand?", "a": shipping_sentence(s)},
-        {"q": "Woher kommen die Produkte?", "a": f"Wir versenden {where}."},
+        {"q": "Woher kommen die Produkte?",
+         "a": f"Wir versenden {where}." + (" Poster druckt unser Druckpartner nach deiner Bestellung." if art else "")},
         {"q": "Kann ich etwas zurückgeben?",
          "a": f"Ja. Du kannst innerhalb von 14 Tagen nach Erhalt ohne Angabe von Gründen widerrufen. {contact}"},
         {"q": "Welche Zahlungsarten gibt es?", "a": "Alle verfügbaren Zahlungsarten siehst du an der Kasse."},

@@ -251,9 +251,24 @@ class ShopManager:
     def site(self) -> dict:
         """Gespeicherter Shop-Aufbau – neu gebaut, wenn sich Name oder Slogan geändert haben."""
         site = self.db.doc("website")
+        if site and site.get("shop_name") != self.name:
+            self.rename_products()
         if not site or site.get("shop_name") != self.name or site.get("slogan", "") != self.slogan:
             site = self.build_site()
         return site
+
+    def rename_products(self) -> int:
+        """Nach einer Namensänderung: Google-Titel aller aktiven Produkte mit dem neuen Shopnamen."""
+        products = self.db.products(list(ACTIVE))
+        for p in products:
+            if p.get("texts"):
+                handle = (p.get("seo") or {}).get("handle")
+                fresh = seo(p, p["texts"], self.name)
+                if handle:
+                    fresh["handle"] = handle  # Adresse bleibt gleich, sonst gehen Links verloren
+                self.db.update_product(p["id"], data=_clean(p) | {"seo": fresh})
+        self.act("seo", f"Google-Titel von {len(products)} Produkten auf „{self.name}“ umgestellt")
+        return len(products)
 
     def write_preview(self) -> Path:
         site = self.site()

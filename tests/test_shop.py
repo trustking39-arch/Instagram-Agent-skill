@@ -333,6 +333,8 @@ def test_preview_shows_photos_gallery_and_new_name(cfg, db, tmp_path, monkeypatc
     assert f'"gallery": ["ph-{p["id"]}-0", "ph-{p["id"]}-1"]' in html
     assert "<b>Weltenfund</b>" in html and "Fundstücke aus allen Welten" in html and "Test Shop" not in html
     assert db.doc("website")["shop_name"] == "Weltenfund"
+    renamed = db.product(p["id"])["seo"]
+    assert "Weltenfund" in renamed["seo_title"] and renamed["handle"] == p["seo"]["handle"]
 
 
 def test_shop_package_with_readme_csv_pages_and_mails(cfg, db):

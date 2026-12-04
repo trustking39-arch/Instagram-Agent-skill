@@ -21,7 +21,8 @@ def build_site(shop_name: str, s: Settings, products: list[dict], email: str = "
     collections = [{"title": c, "handle": slugify(c), "text": COLLECTIONS.get(c, ""), "tag": c} for c in seen]
     days = ORIGINS[s.origin]["days"]
     winter = season_now() == "winter"
-    questions = faq(s, email)
+    art = any(p.get("kind") in ("pod", "digital") for p in live)
+    questions = faq(s, email, art)
     esc = html.escape
     pages = [
         {"handle": "ueber-uns", "title": "Über uns", "body_html": (
@@ -33,14 +34,16 @@ def build_site(shop_name: str, s: Settings, products: list[dict], email: str = "
             "durch ein Portal in fremde Welten – von der Eiszeit bis in den Wilden Westen. Was er dort findet, gibt "
             "es bei uns als Kunstdruck.</p>")},
         {"handle": "versand", "title": "Versand & Lieferung", "body_html": (
-            f"<p>{esc(shipping_sentence(s))} Die Lieferzeit beträgt {days} Werktage nach Zahlungseingang.</p>"
-            "<p>Sobald dein Paket unterwegs ist, bekommst du eine E-Mail mit der Sendungsverfolgung.</p>")},
+            f"<p>{esc(shipping_sentence(s))} Die Lieferzeit beträgt {days} Werktage nach Zahlungseingang"
+            + (f", bei Postern {ORIGINS['pod']['days']} Werktage, weil sie erst nach deiner Bestellung gedruckt "
+               "werden. Wallpaper bekommst du sofort als Download.</p>" if art else ".</p>")
+            + "<p>Sobald dein Paket unterwegs ist, bekommst du eine E-Mail mit der Sendungsverfolgung.</p>")},
         {"handle": "faq", "title": "Häufige Fragen", "body_html": "".join(
             f"<h3>{esc(q['q'])}</h3><p>{esc(q['a'])}</p>" for q in questions)},
         {"handle": "kontakt", "title": "Kontakt", "body_html": (
-            f"<p>Fragen zu einem Produkt oder deiner Bestellung? Schreib uns an "
-            f"{esc(email) if email else '[deine E-Mail-Adresse]'}. Wir antworten werktags innerhalb von 24 "
-            "Stunden.</p>")},
+            "<p>Fragen zu einem Produkt oder deiner Bestellung? "
+            + (f"Schreib uns an {esc(email)}." if email else "Schreib uns über das Formular.")
+            + " Wir antworten werktags innerhalb von 24 Stunden.</p>")},
     ]
     return {
         "shop_name": shop_name,
