@@ -18,3 +18,7 @@ the owner's Gmail account to people named by the owner. It finds the address in
 the owner's own mailbox or contacts, shows the full e-mail for approval, and
 only then sends it. It requires the Gmail connector to be connected in
 claude.ai; no passwords are stored in this repository.
+
+## Wagnest-Shop
+
+Start-Checkliste, Produktstrategie, Rechtstexte-Vorlagen und Instagram-Plan für den Dropshipping-Shop: [wagnest/README.md](wagnest/README.md).
